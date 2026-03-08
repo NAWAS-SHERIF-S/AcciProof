@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 // For Android emulator, use 10.0.2.2 to access the host machine's localhost
 // For iOS simulator or web, use localhost or your machine's local IP address
-const BASE_URL = Platform.OS === 'android' ? 'http://10.0.2.2:5000/api' : 'http://localhost:5000/api';
+const BASE_URL = 'http://localhost:5000/api';
 
 // For physical device testing, you should replace this with your computer's local network IP address (e.g., 192.168.1.X)
 // const BASE_URL = 'http://10.0.2.2:5000/api';

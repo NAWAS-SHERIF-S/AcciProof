@@ -126,7 +126,7 @@ def report_incident():
     if severity >= 1:
         print(f"🚨 ALERT DISPATCHED 🚨 -> Severity: {severity}, Loc: {latitude},{longitude}")
 
-    return jsonify({"message": "Incident reported via CrashProof", "incident": incident.to_dict()}), 201
+    return jsonify({"message": "Incident reported via AcciProof", "incident": incident.to_dict()}), 201
 
 @app.route('/api/history', methods=['GET'])
 def get_history():

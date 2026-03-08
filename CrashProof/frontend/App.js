@@ -1,9 +1,10 @@
 import 'react-native-gesture-handler';
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DarkTheme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Ionicons } from '@expo/vector-icons';
 
 // Screens
 import MonitorScreen from './src/screens/MonitorScreen';
@@ -43,18 +44,40 @@ export default function App() {
   };
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <NavigationContainer>
+      <NavigationContainer theme={DarkTheme}>
         {userId ? (
           // MAIN APP STACK
           <Tab.Navigator
-            screenOptions={{
-              tabBarActiveTintColor: '#0d6efd',
-              tabBarInactiveTintColor: 'gray',
-            }}
+            screenOptions={({ route }) => ({
+              tabBarIcon: ({ focused, color, size }) => {
+                let iconName;
+                if (route.name === 'Monitor') iconName = focused ? 'shield-checkmark' : 'shield-checkmark-outline';
+                else if (route.name === 'History') iconName = focused ? 'time' : 'time-outline';
+                else if (route.name === 'Contacts') iconName = focused ? 'people' : 'people-outline';
+                return <Ionicons name={iconName} size={size} color={color} />;
+              },
+              tabBarActiveTintColor: '#3b82f6', // Bright Blue
+              tabBarInactiveTintColor: '#6b7280',
+              tabBarStyle: {
+                backgroundColor: '#1f2937',
+                borderTopWidth: 0,
+                elevation: 10,
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: -4 },
+                shadowOpacity: 0.1,
+                shadowRadius: 10,
+                height: 60,
+                paddingBottom: 10,
+                paddingTop: 10
+              },
+              headerStyle: { backgroundColor: '#111827', shadowColor: 'transparent', elevation: 0 },
+              headerTintColor: '#fff',
+              headerTitleStyle: { fontWeight: 'bold' },
+            })}
           >
             <Tab.Screen
               name="Monitor"
-              options={{ title: 'CrashProof Monitor' }}
+              options={{ title: 'AcciProof Monitor' }}
             >
               {props => <MonitorScreen {...props} userId={userId} onLogout={handleLogout} />}
             </Tab.Screen>

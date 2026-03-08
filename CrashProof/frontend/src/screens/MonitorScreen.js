@@ -3,8 +3,10 @@ import { View, Text, StyleSheet, TouchableOpacity, Alert, SafeAreaView } from 'r
 import { Accelerometer, Gyroscope } from 'expo-sensors';
 import * as Location from 'expo-location';
 import { Camera, CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
-import { Platform } from 'react-native';
+import { Platform, Animated, Easing } from 'react-native';
 import { predictAccident, reportIncident } from '../services/api';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 
 const isWeb = Platform.OS === 'web';
 
@@ -26,6 +28,22 @@ export default function MonitorScreen({ userId, onLogout }) {
     const cameraRef = useRef(null);
     const [isRecording, setIsRecording] = useState(false);
     const [evidenceUri, setEvidenceUri] = useState(null);
+
+    // Pulse Animation Base
+    const pulseAnim = useRef(new Animated.Value(1)).current;
+
+    useEffect(() => {
+        if (monitoring) {
+            Animated.loop(
+                Animated.sequence([
+                    Animated.timing(pulseAnim, { toValue: 1.1, duration: 1000, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+                    Animated.timing(pulseAnim, { toValue: 1, duration: 1000, easing: Easing.inOut(Easing.ease), useNativeDriver: true })
+                ])
+            ).start();
+        } else {
+            pulseAnim.setValue(1);
+        }
+    }, [monitoring]);
 
     useEffect(() => {
         (async () => {
@@ -90,7 +108,7 @@ export default function MonitorScreen({ userId, onLogout }) {
         if (cameraRef.current && !isRecording && cameraPermission?.granted && micPermission?.granted) {
             try {
                 setIsRecording(true);
-                const video = await cameraRef.current.recordAsync({ maxDuration: 10 }); // Record 10s clip
+                const video = await cameraRef.current.recordAsync({ maxDuration: 25 }); // Record 25s clip
                 setEvidenceUri(video.uri);
                 return video.uri;
             } catch (e) {
@@ -154,82 +172,140 @@ export default function MonitorScreen({ userId, onLogout }) {
     }
 
     return (
-        <SafeAreaView style={styles.container}>
-            {/* Hidden camera view for recording evidence without taking up the whole screen */}
-            {!isWeb && (
-                <View style={styles.cameraContainer}>
-                    <CameraView
-                        ref={cameraRef}
-                        style={styles.camera}
-                        mode="video"
-                        facing="back"
-                    />
+        <LinearGradient colors={['#0f172a', '#1e293b']} style={styles.container}>
+            <SafeAreaView style={{ flex: 1 }}>
+                {/* Hidden camera view for recording evidence */}
+                {!isWeb && (
+                    <View style={styles.cameraContainer}>
+                        <CameraView ref={cameraRef} style={styles.camera} mode="video" facing="back" />
+                    </View>
+                )}
+
+                <View style={styles.header}>
+                    <Text style={styles.title}>Acci<Text style={{ color: '#3b82f6' }}>Proof</Text></Text>
+                    <TouchableOpacity onPress={onLogout} style={styles.logoutBtn}>
+                        <Ionicons name="log-out-outline" size={24} color="#94a3b8" />
+                    </TouchableOpacity>
                 </View>
-            )}
 
-            <View style={styles.header}>
-                <Text style={styles.title}>CrashProof</Text>
-                <TouchableOpacity onPress={onLogout} style={styles.logoutBtn}>
-                    <Text style={styles.logoutText}>Logout</Text>
+                <View style={styles.statusBox(status)}>
+                    <Text style={styles.statusTitle}>SYSTEM STATUS</Text>
+                    <Text style={styles.statusText}>{status}</Text>
+                    {status !== "Normal" && (
+                        <Text style={{ color: '#ef4444', marginTop: 10, fontWeight: 'bold' }}>
+                            <Ionicons name="warning-outline" size={16} /> Alert triggered!
+                        </Text>
+                    )}
+                </View>
+
+                <View style={styles.sensorGrid}>
+                    <View style={styles.sensorCard}>
+                        <Ionicons name="speedometer-outline" size={24} color="#3b82f6" />
+                        <Text style={styles.label}>Motion State</Text>
+                        <Text style={styles.sensorValue}>
+                            {Math.abs(accelData.x) > 1 || Math.abs(accelData.y) > 1 ? "Active" : "Stable"}
+                        </Text>
+                    </View>
+                    <View style={styles.sensorCard}>
+                        <Ionicons name="location-outline" size={24} color="#10b981" />
+                        <Text style={styles.label}>Location lock</Text>
+                        <Text style={[styles.sensorValue, { fontSize: 12 }]}>
+                            {location ? `${location.latitude.toFixed(3)}, ${location.longitude.toFixed(3)}` : "Locating..."}
+                        </Text>
+                    </View>
+                </View>
+
+                {isRecording && (
+                    <View style={styles.recordingIndicator}>
+                        <View style={styles.redDot} />
+                        <Text style={{ color: '#ef4444', fontWeight: 'bold', marginLeft: 8 }}>EVIDENCE RECORDING...</Text>
+                    </View>
+                )}
+
+                <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                    <TouchableOpacity onPress={() => setMonitoring(!monitoring)} activeOpacity={0.8}>
+                        <Animated.View style={[styles.mainBtnContainer, { transform: [{ scale: pulseAnim }] }]}>
+                            <LinearGradient
+                                colors={monitoring ? ['#ef4444', '#b91c1c'] : ['#3b82f6', '#2563eb']}
+                                style={styles.mainBtn}
+                                start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+                            >
+                                <Ionicons name={monitoring ? "stop-circle-outline" : "shield-checkmark-outline"} size={40} color="white" />
+                                <Text style={styles.mainBtnText}>{monitoring ? "STOP SYSTEM" : "ACTIVATE SHIELD"}</Text>
+                            </LinearGradient>
+                        </Animated.View>
+                    </TouchableOpacity>
+                </View>
+
+                <TouchableOpacity style={styles.simBtn} onPress={simulateAccident}>
+                    <Ionicons name="flash-outline" size={20} color="#0f172a" style={{ marginRight: 8 }} />
+                    <Text style={styles.simBtnText}>TEST ACCIDENT DETECTION</Text>
                 </TouchableOpacity>
-            </View>
 
-            <View style={styles.statusBox(status)}>
-                <Text style={styles.statusTitle}>SYSTEM STATUS</Text>
-                <Text style={styles.statusText}>{status}</Text>
-            </View>
-
-            <View style={styles.sensorBox}>
-                <Text style={styles.label}>Accelerometer</Text>
-                <Text>X: {accelData.x.toFixed(2)} Y: {accelData.y.toFixed(2)} Z: {accelData.z.toFixed(2)}</Text>
-
-                <Text style={styles.label}>Location</Text>
-                <Text>{location ? `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}` : "Locating..."}</Text>
-            </View>
-
-            <TouchableOpacity
-                style={[styles.mainBtn, monitoring ? styles.btnStop : styles.btnStart]}
-                onPress={() => setMonitoring(!monitoring)}
-            >
-                <Text style={styles.mainBtnText}>{monitoring ? "STOP MONITORING" : "START MONITORING"}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.simBtn} onPress={simulateAccident}>
-                <Text style={styles.mainBtnText}>SIMULATE ACCIDENT</Text>
-            </TouchableOpacity>
-
-            {isRecording && <Text style={{ color: 'red', marginTop: 10, alignSelf: 'center' }}>🔴 Recording Evidence...</Text>}
-        </SafeAreaView>
+            </SafeAreaView>
+        </LinearGradient>
     );
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, padding: 20, backgroundColor: '#f0f4f8' },
-    center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-    cameraContainer: { height: 1, width: 1, overflow: 'hidden' }, // practically hidden
+    container: { flex: 1, padding: 20 },
+    center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: '#0f172a' },
+    cameraContainer: { height: 1, width: 1, overflow: 'hidden' },
     camera: { flex: 1 },
-    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-    title: { fontSize: 28, fontWeight: '900', color: '#0d6efd', letterSpacing: -0.5 },
-    logoutBtn: { backgroundColor: '#e9ecef', paddingHorizontal: 15, paddingVertical: 8, borderRadius: 20 },
-    logoutText: { color: '#495057', fontWeight: 'bold' },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, marginBottom: 30, paddingHorizontal: 10 },
+    title: { fontSize: 32, fontWeight: '900', color: '#ffffff', letterSpacing: -0.5 },
+    logoutBtn: { padding: 8, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 50 },
+
     statusBox: (status) => ({
         padding: 30,
-        borderRadius: 20,
-        backgroundColor: status === "Normal" ? '#ffffff' : '#FFE5E5',
+        borderRadius: 24,
+        backgroundColor: status === "Normal" ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.15)',
+        borderWidth: 1,
+        borderColor: status === "Normal" ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.5)',
         marginBottom: 20,
         alignItems: 'center',
-        elevation: 4,
-        shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 10
     }),
-    statusTitle: { fontSize: 13, fontWeight: '700', color: '#6c757d', marginBottom: 10, letterSpacing: 1 },
-    statusText: { fontSize: 32, fontWeight: '900', color: status === "Normal" ? '#10b981' : '#ef4444' },
-    sensorBox: { padding: 25, backgroundColor: 'white', borderRadius: 20, elevation: 4, marginBottom: 30, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 10 },
-    label: { fontSize: 13, fontWeight: '700', marginTop: 10, color: '#adb5bd', textTransform: 'uppercase' },
-    mainBtn: { padding: 20, borderRadius: 10, alignItems: 'center', marginBottom: 15 },
-    btnStart: { backgroundColor: '#0d6efd' },
-    btnStop: { backgroundColor: '#dc3545' },
-    mainBtnText: { color: 'white', fontSize: 18, fontWeight: 'bold' },
-    simBtn: { backgroundColor: '#ffc107', padding: 20, borderRadius: 10, alignItems: 'center' },
-    btn: { backgroundColor: '#0d6efd', padding: 15, borderRadius: 8, marginTop: 15 },
-    btnText: { color: 'white', fontWeight: 'bold' }
+    statusTitle: { fontSize: 12, fontWeight: '800', color: '#94a3b8', marginBottom: 8, letterSpacing: 2 },
+    statusText: { fontSize: 28, fontWeight: '900', color: status === "Normal" ? '#34d399' : '#f87171' },
+
+    sensorGrid: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 30 },
+    sensorCard: {
+        flex: 1,
+        backgroundColor: 'rgba(255,255,255,0.03)',
+        padding: 20,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.05)',
+        marginHorizontal: 5,
+        alignItems: 'center'
+    },
+    label: { fontSize: 12, fontWeight: '700', marginTop: 10, color: '#94a3b8', textTransform: 'uppercase' },
+    sensorValue: { fontSize: 16, fontWeight: 'bold', color: '#e2e8f0', marginTop: 5 },
+
+    mainBtnContainer: {
+        shadowColor: '#3b82f6', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.3, shadowRadius: 20, elevation: 15
+    },
+    mainBtn: {
+        width: 220, height: 220, borderRadius: 110,
+        justifyContent: 'center', alignItems: 'center',
+        borderWidth: 4, borderColor: 'rgba(255,255,255,0.1)'
+    },
+    mainBtnText: { color: 'white', fontSize: 18, fontWeight: '900', marginTop: 10, letterSpacing: 1 },
+
+    simBtn: {
+        flexDirection: 'row', backgroundColor: '#fcd34d',
+        padding: 18, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+        marginTop: 20, marginBottom: 10
+    },
+    simBtnText: { color: '#0f172a', fontSize: 15, fontWeight: 'bold', letterSpacing: 1 },
+
+    btn: { backgroundColor: '#3b82f6', padding: 15, borderRadius: 12, marginTop: 15 },
+    btnText: { color: 'white', fontWeight: 'bold' },
+
+    recordingIndicator: {
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+        backgroundColor: 'rgba(239, 68, 68, 0.1)', paddingVertical: 10, borderRadius: 50,
+        borderWidth: 1, borderColor: 'rgba(239, 68, 68, 0.3)', marginBottom: 20
+    },
+    redDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#ef4444' }
 });

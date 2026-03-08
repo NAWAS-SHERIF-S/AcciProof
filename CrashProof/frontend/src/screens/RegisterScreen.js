@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform, Alert, ScrollView } from 'react-native';
 import { registerUser } from '../services/api';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 
 export default function RegisterScreen({ navigation, setUserId }) {
     const [name, setName] = useState('');
@@ -38,80 +40,107 @@ export default function RegisterScreen({ navigation, setUserId }) {
     };
 
     return (
-        <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-            style={styles.container}
-        >
-            <View style={styles.content}>
-                <View style={styles.headerContainer}>
-                    <Text style={styles.logo}>Create Account</Text>
-                    <Text style={styles.subtitle}>Join CrashProof to securely track and store your evidence.</Text>
-                </View>
+        <LinearGradient colors={['#0f172a', '#1e293b']} style={styles.container}>
+            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
+                <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+                    <View style={styles.headerContainer}>
+                        <Ionicons name="shield-checkmark" size={50} color="#3b82f6" style={{ marginBottom: 10 }} />
+                        <Text style={styles.logo}>Create Account</Text>
+                        <Text style={styles.subtitle}>Join AcciProof to securely track and store your evidence.</Text>
+                    </View>
 
-                <View style={styles.form}>
-                    <Text style={styles.label}>Full Name</Text>
-                    <TextInput
-                        style={styles.input}
-                        placeholder="John Doe"
-                        value={name}
-                        onChangeText={setName}
-                    />
+                    <View style={styles.form}>
+                        <Text style={styles.label}>Full Name</Text>
+                        <View style={styles.inputContainer}>
+                            <Ionicons name="person-outline" size={20} color="#64748b" style={styles.inputIcon} />
+                            <TextInput
+                                style={styles.input}
+                                placeholder="John Doe"
+                                placeholderTextColor="#64748b"
+                                value={name}
+                                onChangeText={setName}
+                            />
+                        </View>
 
-                    <Text style={styles.label}>Email Address</Text>
-                    <TextInput
-                        style={styles.input}
-                        placeholder="john@example.com"
-                        value={email}
-                        onChangeText={setEmail}
-                        autoCapitalize="none"
-                        keyboardType="email-address"
-                    />
+                        <Text style={styles.label}>Email Address</Text>
+                        <View style={styles.inputContainer}>
+                            <Ionicons name="mail-outline" size={20} color="#64748b" style={styles.inputIcon} />
+                            <TextInput
+                                style={styles.input}
+                                placeholder="john@example.com"
+                                placeholderTextColor="#64748b"
+                                value={email}
+                                onChangeText={setEmail}
+                                autoCapitalize="none"
+                                keyboardType="email-address"
+                            />
+                        </View>
 
-                    <Text style={styles.label}>Password</Text>
-                    <TextInput
-                        style={styles.input}
-                        placeholder="••••••••"
-                        value={password}
-                        onChangeText={setPassword}
-                        secureTextEntry
-                    />
+                        <Text style={styles.label}>Password</Text>
+                        <View style={styles.inputContainer}>
+                            <Ionicons name="lock-closed-outline" size={20} color="#64748b" style={styles.inputIcon} />
+                            <TextInput
+                                style={styles.input}
+                                placeholder="••••••••"
+                                placeholderTextColor="#64748b"
+                                value={password}
+                                onChangeText={setPassword}
+                                secureTextEntry
+                            />
+                        </View>
 
-                    <TouchableOpacity
-                        style={styles.mainBtn}
-                        onPress={handleRegister}
-                        disabled={loading}
-                    >
-                        {loading ? (
-                            <ActivityIndicator color="white" />
-                        ) : (
-                            <Text style={styles.mainBtnText}>REGISTER</Text>
-                        )}
-                    </TouchableOpacity>
+                        <TouchableOpacity activeOpacity={0.8} onPress={handleRegister} disabled={loading} style={{ marginTop: 10 }}>
+                            <LinearGradient colors={['#3b82f6', '#2563eb']} style={styles.mainBtn}>
+                                {loading ? (
+                                    <ActivityIndicator color="white" />
+                                ) : (
+                                    <>
+                                        <Text style={styles.mainBtnText}>REGISTER</Text>
+                                        <Ionicons name="arrow-forward" size={20} color="white" style={{ marginLeft: 8 }} />
+                                    </>
+                                )}
+                            </LinearGradient>
+                        </TouchableOpacity>
 
-                    <TouchableOpacity
-                        style={styles.linkBtn}
-                        onPress={() => navigation.goBack()}
-                    >
-                        <Text style={styles.linkText}>Already have an account? <Text style={styles.linkHighlight}>Sign In</Text></Text>
-                    </TouchableOpacity>
-                </View>
-            </View>
-        </KeyboardAvoidingView>
+                        <TouchableOpacity style={styles.linkBtn} onPress={() => navigation.goBack()}>
+                            <Text style={styles.linkText}>Already have an account? <Text style={styles.linkHighlight}>Sign In</Text></Text>
+                        </TouchableOpacity>
+                    </View>
+                </ScrollView>
+            </KeyboardAvoidingView>
+        </LinearGradient>
     );
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#f8f9fa' },
-    content: { flex: 1, padding: 30, justifyContent: 'center' },
-    headerContainer: { marginBottom: 40, alignItems: 'center' },
-    logo: { fontSize: 32, fontWeight: '900', color: '#212529', marginBottom: 10, letterSpacing: -0.5 },
-    subtitle: { fontSize: 16, color: '#6c757d', textAlign: 'center', lineHeight: 22 },
-    form: { backgroundColor: 'white', padding: 25, borderRadius: 16, elevation: 5, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 8 },
-    label: { fontSize: 13, fontWeight: '700', color: '#495057', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
-    input: { backgroundColor: '#f8f9fa', borderWidth: 1, borderColor: '#dee2e6', borderRadius: 10, padding: 15, fontSize: 16, marginBottom: 20 },
-    mainBtn: { backgroundColor: '#0d6efd', padding: 18, borderRadius: 10, alignItems: 'center', marginTop: 10 },
+    container: { flex: 1 },
+    content: { flexGrow: 1, padding: 30, justifyContent: 'center' },
+    headerContainer: { marginBottom: 30, alignItems: 'center', marginTop: 20 },
+    logo: { fontSize: 32, fontWeight: '900', color: '#ffffff', marginBottom: 10, letterSpacing: -0.5 },
+    subtitle: { fontSize: 15, color: '#94a3b8', textAlign: 'center', lineHeight: 22 },
+    form: {
+        backgroundColor: 'rgba(255,255,255,0.03)',
+        padding: 25,
+        borderRadius: 24,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.05)'
+    },
+    label: { fontSize: 13, fontWeight: '700', color: '#94a3b8', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 },
+
+    inputContainer: {
+        flexDirection: 'row', alignItems: 'center',
+        backgroundColor: 'rgba(0,0,0,0.2)',
+        borderRadius: 12, marginBottom: 20,
+        paddingHorizontal: 15,
+        borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)',
+    },
+    inputIcon: { marginRight: 10 },
+    input: { flex: 1, color: '#ffffff', height: 55, fontSize: 16 },
+
+    mainBtn: { flexDirection: 'row', padding: 18, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     mainBtnText: { color: 'white', fontSize: 16, fontWeight: 'bold', letterSpacing: 1 },
-    linkBtn: { marginTop: 25, alignItems: 'center' },
-    linkText: { color: '#6c757d', fontSize: 14 },
-    linkHighlight: { color: '#0d6efd', fontWeight: 'bold' }
+
+    linkBtn: { marginTop: 20, alignItems: 'center' },
+    linkText: { color: '#94a3b8', fontSize: 14 },
+    linkHighlight: { color: '#3b82f6', fontWeight: 'bold' }
 });
